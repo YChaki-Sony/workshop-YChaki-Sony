@@ -36,7 +36,11 @@ export const NOTICES = {
 export function createController({
   storage,
   now = () => Date.now(),
-  newSessionId = () => crypto.randomUUID(),
+  newSessionId = () =>
+    crypto.randomUUID?.() ??
+    Array.from(crypto.getRandomValues(new Uint8Array(16)), (byte) =>
+      byte.toString(16).padStart(2, '0'),
+    ).join(''),
   dayKeyOf = toDayKey,
   settings = DEFAULT_SETTINGS,
 }) {
