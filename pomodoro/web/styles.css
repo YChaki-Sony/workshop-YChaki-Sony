@@ -1,0 +1,245 @@
+:root {
+  --color-accent: #5260bf;
+  --color-accent-dark: #6a4fae;
+  --color-text: #2b2b33;
+  --color-text-muted: #5f5f6b;
+  --color-card: #f8f7fc;
+  --color-panel: #eaebfa;
+  --color-track: #e8e9ee;
+  --color-focus: #3b2a8c;
+  --gauge-size: 200px;
+  --gauge-stroke: 20px;
+
+  font-family: "Hiragino Sans", "Noto Sans JP", "Yu Gothic UI", "Meiryo", system-ui, sans-serif;
+  color: var(--color-text);
+}
+
+*,
+*::before,
+*::after {
+  box-sizing: border-box;
+}
+
+body {
+  margin: 0;
+  min-height: 100vh;
+  display: grid;
+  place-items: center;
+  padding: 32px 16px;
+  background: linear-gradient(135deg, #7a7ad8 0%, #6c58ae 100%);
+}
+
+p,
+h1,
+h2 {
+  margin: 0;
+}
+
+.card {
+  width: 100%;
+  max-width: 400px;
+  padding: 32px 30px 30px;
+  border-radius: 20px;
+  background: var(--color-card);
+  box-shadow: 0 20px 50px rgba(40, 30, 90, 0.25);
+}
+
+.title {
+  font-size: 1.25rem;
+  font-weight: 700;
+}
+
+.timer {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  margin-top: 44px;
+}
+
+.phase {
+  font-size: 1.125rem;
+  color: var(--color-text-muted);
+}
+
+.gauge {
+  position: relative;
+  width: var(--gauge-size);
+  height: var(--gauge-size);
+  margin-top: 24px;
+}
+
+.gauge-ring {
+  width: 100%;
+  height: 100%;
+  /* 12 時の位置から時計回りに描画する */
+  transform: rotate(-90deg);
+}
+
+.gauge-face {
+  fill: #fff;
+}
+
+.gauge-track,
+.gauge-progress {
+  fill: none;
+  stroke-width: var(--gauge-stroke);
+}
+
+.gauge-track {
+  stroke: var(--color-track);
+}
+
+.gauge-progress {
+  stroke: var(--color-accent);
+  stroke-dasharray: 100;
+  stroke-dashoffset: calc(100 * (1 - var(--remaining-ratio)));
+}
+
+.time {
+  position: absolute;
+  inset: 0;
+  display: grid;
+  place-items: center;
+  font-size: 2.5rem;
+  font-weight: 800;
+  font-variant-numeric: tabular-nums;
+}
+
+.controls {
+  display: flex;
+  gap: 16px;
+  margin-top: 30px;
+}
+
+.button {
+  min-width: 80px;
+  padding: 14px 24px;
+  border-radius: 999px;
+  font: inherit;
+  font-weight: 700;
+  cursor: pointer;
+}
+
+.button-primary {
+  border: none;
+  color: #fff;
+  background: linear-gradient(135deg, var(--color-accent) 0%, var(--color-accent-dark) 100%);
+  box-shadow: 0 6px 16px rgba(106, 79, 174, 0.3);
+}
+
+.button-secondary {
+  border: 2px solid var(--color-accent);
+  color: var(--color-accent);
+  background: #fff;
+}
+
+.button:disabled {
+  opacity: 0.5;
+  cursor: not-allowed;
+}
+
+.button:focus-visible {
+  outline: 3px solid var(--color-focus);
+  outline-offset: 3px;
+}
+
+.visually-hidden {
+  position: absolute;
+  width: 1px;
+  height: 1px;
+  margin: -1px;
+  padding: 0;
+  overflow: hidden;
+  clip-path: inset(50%);
+  white-space: nowrap;
+  border: 0;
+}
+
+.notice {
+  display: flex;
+  flex-direction: column;
+  align-items: flex-start;
+  gap: 12px;
+  margin-top: 20px;
+  padding: 14px 16px;
+  border: 1px solid #e7b77a;
+  border-radius: 12px;
+  background: #fff6ea;
+  color: #6b3d00;
+}
+
+.notice[hidden],
+.notice-action[hidden] {
+  display: none;
+}
+
+.notice-message {
+  font-size: 0.875rem;
+  line-height: 1.6;
+}
+
+.notice-action {
+  padding: 8px 16px;
+  font-size: 0.875rem;
+}
+
+.progress {
+  margin-top: 40px;
+  padding: 20px;
+  border-radius: 16px;
+  background: var(--color-panel);
+}
+
+.progress-heading {
+  font-size: 1rem;
+  font-weight: 700;
+}
+
+.stats {
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  margin-top: 20px;
+  text-align: center;
+}
+
+.stat-value {
+  /* 狭い画面でも「1時間40分」を 1 行に収める */
+  font-size: clamp(1.125rem, 6vw, 1.5rem);
+  font-weight: 800;
+  color: var(--color-accent);
+  white-space: nowrap;
+}
+
+.stat-label {
+  margin-top: 6px;
+  font-size: 0.8125rem;
+  color: var(--color-text-muted);
+}
+
+/* 幅の狭い画面では余白とゲージを縮める */
+@media (max-width: 360px) {
+  :root {
+    --gauge-size: 176px;
+    --gauge-stroke: 18px;
+  }
+
+  body {
+    padding: 16px 8px;
+  }
+
+  .card {
+    padding: 24px 18px 20px;
+  }
+
+  .timer {
+    margin-top: 28px;
+  }
+
+  .time {
+    font-size: 2.25rem;
+  }
+
+  .button {
+    padding: 12px 20px;
+  }
+}
