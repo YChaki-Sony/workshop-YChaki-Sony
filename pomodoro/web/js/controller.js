@@ -3,7 +3,7 @@
 import { DEFAULT_SETTINGS, createInitialState, transition } from './timer.js';
 import { describeChange, primaryAction, timerView } from './view.js';
 import { formatFocusTime, summarizeProgress, toDayKey } from './progress.js';
-import { STORAGE_KEY, loadSnapshot, saveSnapshot } from './storage.js';
+import { STORAGE_KEY, parseSnapshot, saveSnapshot, serializeState } from './storage.js';
 
 export const NOTICES = {
   corrupt: {
@@ -53,7 +53,14 @@ export function createController({
   // 読み上げ用の通知。同じ文でも再度読み上げられるよう、連番を付ける
   let announcement = { id: 0, text: '' };
 
-  const loaded = loadSnapshot(storage);
+  let lastSnapshot;
+  let loaded;
+  try {
+    lastSnapshot = storage.getItem(STORAGE_KEY);
+    loaded = parseSnapshot(lastSnapshot);
+  } catch {
+    loaded = { ok: false, reason: 'unavailable' };
+  }
   if (loaded.ok) {
     state = loaded.state;
   } else {
@@ -69,9 +76,21 @@ export function createController({
     const result = saveSnapshot(storage, state);
     if (!result.ok) {
       notice = NOTICES.saveFailed;
-    } else if (notice === NOTICES.saveFailed) {
-      notice = null;
+    } else {
+      lastSnapshot = serializeState(state);
+      if (notice === NOTICES.saveFailed) notice = null;
     }
+  }
+
+  function snapshotUnchanged() {
+    try {
+      if (storage.getItem(STORAGE_KEY) === lastSnapshot) return true;
+      locked = true;
+      notice = NOTICES.externalChange;
+    } catch {
+      notice = NOTICES.saveFailed;
+    }
+    return false;
   }
 
   // 状態が変わったときだけ保存する
@@ -79,6 +98,7 @@ export function createController({
     if (locked) return false;
     const next = transition(state, action, now(), settings);
     if (next === state) return false;
+    if (canSave && !snapshotUnchanged()) return false;
     const text = describeChange(state, next);
     if (text !== null) announcement = { id: announcement.id + 1, text };
     state = next;
@@ -105,6 +125,7 @@ export function createController({
     // 読み込めなかった保存データを、現在の状態で上書きして保存を再開する
     discardSavedData() {
       if (locked) return;
+      if (!snapshotUnchanged()) return;
       canSave = true;
       notice = null;
       persist();

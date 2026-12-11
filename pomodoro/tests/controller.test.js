@@ -221,6 +221,77 @@ describe('タブへの復帰', () => {
 });
 
 describe('別のタブでの変更', () => {
+  test('イベント受信前に復帰しても、別タブの一時停止を上書きしない', () => {
+    const first = setup();
+    first.controller.pressPrimary();
+    const second = setup({ storage: first.storage });
+    second.now.advance(MINUTE_MS);
+    second.controller.pressPrimary();
+    const paused = first.storage.getItem(STORAGE_KEY);
+    const writes = first.storage.writes;
+
+    first.now.advance(2 * WORK_MS);
+    assert.equal(first.controller.tick(), false);
+
+    assert.equal(first.storage.getItem(STORAGE_KEY), paused);
+    assert.equal(first.storage.writes, writes);
+    assert.equal(first.controller.getState().history.length, 0);
+    assert.equal(first.controller.getView().locked, true);
+    assert.equal(first.controller.getView().notice, NOTICES.externalChange);
+  });
+
+  test('未保存の状態から別タブが保存した場合も上書きしない', () => {
+    const first = setup();
+    const second = setup({ storage: first.storage });
+    second.controller.pressPrimary();
+    const saved = first.storage.getItem(STORAGE_KEY);
+
+    assert.equal(first.controller.pressPrimary(), false);
+    assert.equal(first.storage.getItem(STORAGE_KEY), saved);
+    assert.equal(first.controller.getState().status, 'idle');
+    assert.equal(first.controller.getView().locked, true);
+  });
+
+  test('読み込んだ状態が別タブで削除された場合も上書きしない', () => {
+    const storage = new MemoryStorage();
+    saveSnapshot(storage, transition(createInitialState(), { type: 'start', sessionId: 'x' }, T0));
+    const { controller, now } = setup({ storage });
+    storage.items.delete(STORAGE_KEY);
+
+    now.advance(WORK_MS);
+    assert.equal(controller.tick(), false);
+    assert.equal(storage.getItem(STORAGE_KEY), null);
+    assert.equal(controller.getState().history.length, 0);
+    assert.equal(controller.getView().notice, NOTICES.externalChange);
+  });
+
+  test('保存前の読み込みに失敗した場合、状態を変更せず再試行できる', () => {
+    const { controller, storage } = setup();
+    const getItem = storage.getItem.bind(storage);
+    storage.getItem = () => { throw new Error('SecurityError'); };
+
+    assert.equal(controller.pressPrimary(), false);
+    assert.equal(controller.getState().status, 'idle');
+    assert.equal(controller.getView().notice, NOTICES.saveFailed);
+    assert.equal(storage.writes, 0);
+
+    storage.getItem = getItem;
+    assert.equal(controller.pressPrimary(), true);
+    assert.equal(controller.getView().notice, null);
+  });
+
+  test('破損データが別タブで変更された場合、破棄して上書きしない', () => {
+    const storage = new MemoryStorage({ [STORAGE_KEY]: '{broken' });
+    const { controller } = setup({ storage });
+    storage.setItem(STORAGE_KEY, 'changed');
+
+    controller.discardSavedData();
+
+    assert.equal(storage.getItem(STORAGE_KEY), 'changed');
+    assert.equal(controller.getView().locked, true);
+    assert.equal(controller.getView().notice, NOTICES.externalChange);
+  });
+
   test('同じキーが変更されたら操作を止めて、再読み込みを案内する', () => {
     const { controller, storage } = setup();
     controller.pressPrimary();
